@@ -1,4 +1,4 @@
-# QA Agent 3.8.0 - Installer
+# QA Agent 4.0.0 - Installer
 
 Claude Code, Codex aur Antigravity ke liye QA agent. Is folder me sirf installer hai.
 
