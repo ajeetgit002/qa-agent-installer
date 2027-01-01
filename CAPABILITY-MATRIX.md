@@ -1,4 +1,4 @@
-# QA Agent capability matrix (4.3.0, with the additions of 4.3.2 and 4.3.3)
+# QA Agent capability matrix (4.3.0, with the additions of 4.3.2, 4.3.3 and 4.3.4)
 
 What an experienced human QA engineer does, and how QA Agent does it. Every line was checked in the code, not in the
 prompts, and names the test that proves it. **Verified** = covered by an automated test of this release. **Real host** = also
@@ -27,7 +27,10 @@ that system here; what would prove it is named. Nothing in this table is "planne
 | A control below the screen | mouse-wheel scroll until it is visible | Verified: `gateway` |
 | Inside iframes and shadow DOM | the hit test goes into same-origin frames and open shadow roots; another origin's frame never becomes a false finding | Verified: `gateway` (frames, shadow DOM) |
 | Tables and grids: a cell of a row | tables read as rows (`row "Number=INV-7 \| Status=Open"`), up to 1000 rows of a table, expectation `cell`; the same reader and the same rules by hand and in the generated tests (Playwright, Java); a row that cannot be told is no FAIL | Verified: `gateway`, `human-qa`, `fair-verdicts`, `table-rows`, `table-rows-java` |
-| A file download | saved in the run (name, size, sha256), expectation `download`, proof of the step; by hand only, a generated test is NOT VERIFIED there | Verified: `gateway` |
+| Charts (canvas and SVG): hover, click, double click, right-click, tap | every chart and every named number is on the list of the screen; `point` / `series` / `label`: the engine finds the point with the real mouse and tells what it shows; expectation `tooltip`: only what came with the pointer counts, not the same words elsewhere on the screen; `readchart`: all points as rows; the menu of the application, or a note that it was the browser's own (`chart-reader.mjs`, `charts.mjs`); the same in the generated tests | Verified: `charts`, `charts-playwright`, `charts-java`. **Real host:** 18 charts of 13 libraries (Chart.js, ECharts, Highcharts, ApexCharts, Plotly, D3, Recharts, TradingView, amCharts, Vega, Frappe, CanvasJS, uPlot) and three public sample reports of Power BI. What the graphics card draws (WebGL) cannot be read |
+| Live data (a monitoring board) | `watch` looks on without touching and names what changed; expectation `changes` for a number, a field, a chart or a table row; a board that stands still is a FAIL | Verified: `charts`, `charts-playwright`, `charts-java` |
+| An amount is an amount everywhere | `100` is met by `₹100.00` in text, fields and tables, never by `1,100.00`, `100.50` or a clock (`table-rules.mjs`, rules 4) | Verified: `charts`, `table-rows` |
+| A file download | saved in the run (name, size, sha256), expectation `download`, proof of the step; the same in the generated tests: a message without a file is a FAIL | Verified: `gateway`, `charts-playwright`, `charts-java` |
 | Questions of the page (confirm, prompt) | answered with the action (`dialog`) | Verified: `gateway` |
 | New tab, popup | followed as the current page | Verified: `gateway` |
 | CAPTCHA | test key / test code only where a person authorised it; else the person | Verified: `captcha`, `automation-captcha` |
@@ -39,7 +42,7 @@ that system here; what would prove it is named. Nothing in this table is "planne
 | Responsive web on phone and tablet screens | `qa_run_start {device}` (Pixel 7, iPhone 14, iPhone SE, Galaxy S23, iPad, landscape, `WIDTHxHEIGHT`): screen size, pixel ratio, touch, phone browser name on every page of the run, kept across recovery (`devices.mjs`) | Verified: `gateway` (responsive and mobile web) |
 | Change the screen mid-run (rotate, desktop) | action `device`, as a step or before it | Verified: same test |
 | Touch: tap and swipe | real touch events (`devices.touch`) | Verified: same test |
-| "The page does not fit the phone" | screen line in every observation; expectation `fits`; case-end phone check | Verified: same test (deliberate defect FAILS) |
+| "The page does not fit the phone" | screen line in every observation; expectation `fits`, also in the generated tests on the same screen; case-end phone check | Verified: same test (deliberate defect FAILS), `charts-playwright`, `charts-java` |
 | Native Android app | `qa_run_start {platform: "android"}` through an Appium server: the app's own screen as the same tree (rows, switches, fields), tap, long press, type (through the device's input), phone keys, swipe, back, deep links, before/after screenshots, app crash from logcat, lost session restarted (`native.mjs`) | Verified: `native` (stand-in Appium server). **Real host:** Android emulator (Pixel-class, 1080x2400), Appium 3.9 + UiAutomator2 8.7, Settings app: 4 cases PASS, 1 deliberately false expectation FAIL, certificate valid, 62 s |
 | Native iOS app | the same code path with XCUITest capabilities and the iOS page source | Verified: `native` (iOS page source and settings). **Environmental limit:** no macOS here; proven only on a Mac with Xcode and a simulator |
 
@@ -77,6 +80,8 @@ that system here; what would prove it is named. Nothing in this table is "planne
 |---|---|---|
 | Verdict only from what the engine saw | expectations before the action, engine observation, certificate | Verified: `gateway`, certificate checks |
 | What is right is a PASS | a typed password, the row the action added among several alike, a page that reloads after a save, an error of another page (told apart), a new screen whose picture still waits for a person (`expectations.mjs`, `looks.mjs`) | Verified: `fair-verdicts` |
+| Controls for screen readers only (a skip link, 1px scroll buttons) | not reported as covered or overlapping; a missing name of one still is, and so is a covered control of ordinary size (`visual-combined.mjs`, `visual.mjs`) | Verified: `interactions`, `capabilities` |
+| An approved picture of a live board | charts, numbers and times are left out of the comparison when the picture differs, and the report names them; another colour or heading is still a difference (`visual-combined.mjs`) | Verified: `charts` |
 | The tester's own checks kept apart | `own` label; FAIL only on own checks asks to confirm first | Verified: `run-report` |
 | A wrong check of the tester | corrected once and in the open (`qa_reopen_case`), a step done again names its earlier FAIL; a FAIL of what the test case asks for is never taken back | Verified: `direct-request`, `fair-verdicts` |
 | Independent reviewer | `review.mjs`, qa-reviewer agent, hand-over at `qa_run_finish` | Verified: `core` |
