@@ -1,0 +1,102 @@
+# QA Agent capability matrix (4.3.0)
+
+What an experienced human QA engineer does, and how QA Agent 4.3.0 does it. Every line was checked in the code, not in the
+prompts, and names the test that proves it. **Verified** = covered by an automated test of this release. **Real host** = also
+checked by hand on a real system, named. **Environmental limit** = the code is there, but this release could not be proven on
+that system here; what would prove it is named. Nothing in this table is "planned for later".
+
+## 1. Understand the application
+
+| Capability | How (code) | Proof |
+|---|---|---|
+| Read the story, its acceptance criteria and business rules | `requirements.mjs`, `basis.mjs`, trace in `trace.mjs` | Verified: `core` |
+| Use a design (Figma export, images) as the basis | `design.mjs`, `visual.mjs` | Verified: `core`. A Figma API token is the project's own |
+| Know earlier defects of the area | defects from the tracker actions are indexed in the knowledge base: confirmed = observed fact, proposed = unverified, rejected = not indexed (`knowledge/sources.mjs`) | Verified: `knowledge` (A9) |
+| Relevant knowledge only (RAG) | scoped search with a context budget, cache of unchanged chunks, gate tags (`knowledge/`) | Verified: `knowledge`, `knowledge-b`, B5 |
+| Learn the screens once | **screen map**: after every manual run the engine learns from its own ledger which control on which screen led to which screen; the next run starts with the known screens and the way to each (`screen-map.mjs`) | Verified: `screen-map` |
+| Know roles and who may do what | `auth.identity`, `auth.accounts`, whole-word identity check, accounts must differ | Verified: `gateway-auth-recovery`, `human-qa` |
+
+## 2. Find and use every control
+
+| Capability | How (code) | Proof |
+|---|---|---|
+| Every control with a uid | accessibility tree with stable uids, frames included (`gateway.look`) | Verified: `gateway` |
+| Any action, at any time | click, double click, right click, hover, drag, type, press, select, scroll, upload, navigate, reload; before the step's expectations = exploration, never judged | Verified: `gateway` ("no action limits") |
+| Mouse-only controls (icon `div`, ⋮, merged menus) | screen point `{x, y}` with real mouse events; missing name = accessibility finding | Verified: `gateway` (point actions) |
+| A control below the screen | mouse-wheel scroll until it is visible | Verified: `gateway` |
+| Inside iframes and shadow DOM | the hit test goes into same-origin frames and open shadow roots; another origin's frame never becomes a false finding | Verified: `gateway` (frames, shadow DOM) |
+| Tables and grids: a cell of a row | tables read as rows (`row "Number=INV-7 \| Status=Open"`), expectation `cell` | Verified: `gateway`, `human-qa` |
+| A file download | saved in the run (name, size, sha256), expectation `download`, proof of the step | Verified: `gateway` |
+| Questions of the page (confirm, prompt) | answered with the action (`dialog`) | Verified: `gateway` |
+| New tab, popup | followed as the current page | Verified: `gateway` |
+| CAPTCHA | test key / test code only where a person authorised it; else the person | Verified: `captcha`, `automation-captcha` |
+
+## 3. Screens and devices
+
+| Capability | How (code) | Proof |
+|---|---|---|
+| Responsive web on phone and tablet screens | `qa_run_start {device}` (Pixel 7, iPhone 14, iPhone SE, Galaxy S23, iPad, landscape, `WIDTHxHEIGHT`): screen size, pixel ratio, touch, phone browser name on every page of the run, kept across recovery (`devices.mjs`) | Verified: `gateway` (responsive and mobile web) |
+| Change the screen mid-run (rotate, desktop) | action `device`, as a step or before it | Verified: same test |
+| Touch: tap and swipe | real touch events (`devices.touch`) | Verified: same test |
+| "The page does not fit the phone" | screen line in every observation; expectation `fits`; case-end phone check | Verified: same test (deliberate defect FAILS) |
+| Native Android app | `qa_run_start {platform: "android"}` through an Appium server: the app's own screen as the same tree (rows, switches, fields), tap, long press, type (through the device's input), phone keys, swipe, back, deep links, before/after screenshots, app crash from logcat, lost session restarted (`native.mjs`) | Verified: `native` (stand-in Appium server). **Real host:** Android emulator (Pixel-class, 1080x2400), Appium 3.9 + UiAutomator2 8.7, Settings app: 4 cases PASS, 1 deliberately false expectation FAIL, certificate valid, 62 s |
+| Native iOS app | the same code path with XCUITest capabilities and the iOS page source | Verified: `native` (iOS page source and settings). **Environmental limit:** no macOS here; proven only on a Mac with Xcode and a simulator |
+
+## 4. Get to the right state, and leave it clean
+
+| Capability | How (code) | Proof |
+|---|---|---|
+| Wait for slow pages like a person | loading signs, open requests, 10 s / 60 s rules | Verified: `gateway` (slow page) |
+| Preconditions | any action before `qa_expect` (preparation) | Verified: `gateway` |
+| Automatic test data | `testData.records`: created by the engine at `qa_run_start` with run-unique values, in order (a record may use a field of an earlier one), with the browser's own session or a token from the environment; in the signed ledger (`test-data.mjs`) | Verified: `test-data` (unit + live run) |
+| Safe cleanup | at `qa_run_finish` (or `qa_data cleanup`): only the records this run created, newest first; never on production; never to another origin; what could not be deleted is in the answer and the report; leftovers of earlier runs are named at the next start | Verified: `test-data` |
+| Sign in, sessions, two users | engine-owned sign-in, bounded re-sign-in, `qa_switch_user` with sign-out proven; after a pause or a take-over, a sign-in nobody in this run did is found before the next step and another identity is signed out (look on resumption); every sign-in and how the identity was verified in the report | Verified: `gateway-auth-recovery` (incl. "look on resumption"), `org-portal` |
+| Recover from interruptions | checkpoint and take-over, write reconcile, browser and app relaunch, bounded limits | Verified: `gateway-lifecycle`, `gateway-auth-recovery`, B5 |
+
+## 5. Kinds of testing
+
+| Kind | How (code) | Proof |
+|---|---|---|
+| Functional and exploratory (manual) | gateway, `EXP-` stories | Verified: `gateway` |
+| Retest of a defect | `qa retest` | Verified: `core` |
+| Regression and impact | `impact.mjs`, `qa regression` | Verified: `core` |
+| E2E automation in the project's framework | `qa auto`, generation, healing | Verified: `automation-*` |
+| Scheduled regression without an AI | Windows Task Scheduler or cron (`schedule.mjs`), CI workflows (`ci.mjs`) | Verified: `automation-suite`, `automation-ci` |
+| API | `qa test api` | Verified: `core` |
+| Database | `qa exec --run --tc -- <the project's own client>`, with evidence | Verified: `exec` (in `core`) |
+| Security (authorised) | passive by default, active only with a named authorisation (`security-scope.mjs`, ZAP) | Verified: `security-*`, `zap` |
+| Accessibility | axe and keyboard checks; unnamed controls found by point actions | Verified: a11y tests |
+| Performance | page timing; load only with a named approver | Verified: perf tests |
+
+## 6. Verdicts, evidence, review
+
+| Capability | How (code) | Proof |
+|---|---|---|
+| Verdict only from what the engine saw | expectations before the action, engine observation, certificate | Verified: `gateway`, certificate checks |
+| The tester's own checks kept apart | `own` label; FAIL only on own checks asks to confirm first | Verified: `run-report` |
+| Independent reviewer | `review.mjs`, qa-reviewer agent, hand-over at `qa_run_finish` | Verified: `core` |
+| A report a person can read | steps, preparation, recoveries, sign-ins, user switches, test data | Verified: `run-report`, `test-data`, `gateway-auth-recovery` |
+| The right next command | every `qa ...` named in texts resolves through the router | Verified: `guidance` |
+
+## 7. Credentials never reach the AI
+
+| Rule | How (code) | Proof |
+|---|---|---|
+| Never in an action | any `qa_*` call that carries a saved credential is refused without repeating it | Verified: `gateway`, `native` |
+| Typed only by the engine | `credential: "password" \| "username"`; the password only with `auth.aiMayTypePassword`, only into a password field of the app (browser and native) | Verified: `gateway`, `native` |
+| Never in screen text, ledger, answers, reports, knowledge | one list of every configured credential, masked everywhere | Verified: `gateway`, `native`, `knowledge` |
+| Test-data tokens | read from the environment, masked in every record | Verified: `test-data` |
+
+## 8. Speed without losing coverage
+
+| Capability | How | Proof |
+|---|---|---|
+| One call per step | `qa_step` = expect + act + engine verdict; `qa_steps` for a known straight path, stops at the first non-PASS | Verified: `gateway` |
+| Only what changed | answers after an action show the changed lines; `qa_observe` the whole screen | Verified: `gateway`, benchmark |
+| Measured | 20 cases, same fixture, before = 4.2.1: MCP calls 114 -> 43 (-62%), answer tokens about 23,600 -> 6,100 (-74%), time -9%, verdicts 20/20 both (`docs/benchmarks/4.3.0-gateway.md`) | Benchmark |
+
+## Environmental limits of this release (honest list)
+
+- **iOS native apps:** code and tests present; not proven on a real simulator (needs macOS and Xcode).
+- **macOS and Linux:** proven only by the 6-configuration CI matrix on a release tag (issue 8).
+- **Load and memory pressure:** proven on this Windows laptop only (about 2 GB of memory held (about 1 GB left free), 6 of 8 cores busy (CPU 100 %), antivirus on; the recovering-engine, consecutive-runs and isolation tests passed 3 of 3. Two real defects showed up and were fixed: a fresh call was taken for a stalled one before its first progress arrived, and a Chrome that died under load was not recognised as lost. After the fixes the same tests pass under the same load (busy engine and stalled call 3 of 3, recovery without a reconnect 2 of 2)). Not measured on other machines.
