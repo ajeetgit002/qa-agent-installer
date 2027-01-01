@@ -1,4 +1,4 @@
-# QA Agent capability matrix (4.3.0, with the additions of 4.3.2, 4.3.3 and 4.3.4)
+# QA Agent capability matrix (4.3.0, with the additions of 4.3.2 to 4.3.5)
 
 What an experienced human QA engineer does, and how QA Agent does it. Every line was checked in the code, not in the
 prompts, and names the test that proves it. **Verified** = covered by an automated test of this release. **Real host** = also
@@ -43,7 +43,7 @@ that system here; what would prove it is named. Nothing in this table is "planne
 | Change the screen mid-run (rotate, desktop) | action `device`, as a step or before it | Verified: same test |
 | Touch: tap and swipe | real touch events (`devices.touch`) | Verified: same test |
 | "The page does not fit the phone" | screen line in every observation; expectation `fits`, also in the generated tests on the same screen; case-end phone check | Verified: same test (deliberate defect FAILS), `charts-playwright`, `charts-java` |
-| Native Android app | `qa_run_start {platform: "android"}` through an Appium server: the app's own screen as the same tree (rows, switches, fields), tap, long press, type (through the device's input), phone keys, swipe, back, deep links, before/after screenshots, app crash from logcat, lost session restarted (`native.mjs`) | Verified: `native` (stand-in Appium server). **Real host:** Android emulator (Pixel-class, 1080x2400), Appium 3.9 + UiAutomator2 8.7, Settings app: 4 cases PASS, 1 deliberately false expectation FAIL, certificate valid, 62 s |
+| Native Android app | `qa_run_start {platform: "android"}` through an Appium server: the app's own screen as the same tree (rows, switches, fields), tap, long press, type (through the device's input), phone keys, swipe, back, deep links, watching live numbers, before/after screenshots, app crash from logcat, lost session restarted (`native.mjs`) | Verified: `native` (stand-in Appium server). **Real host:** Android emulator (Pixel-class, 1080x2400), Appium 3.9 + UiAutomator2 8.7, Settings app: 4 cases PASS, 1 deliberately false expectation FAIL, certificate valid, 62 s |
 | Native iOS app | the same code path with XCUITest capabilities and the iOS page source | Verified: `native` (iOS page source and settings). **Environmental limit:** no macOS here; proven only on a Mac with Xcode and a simulator |
 
 ## 4. Get to the right state, and leave it clean
@@ -66,6 +66,10 @@ that system here; what would prove it is named. Nothing in this table is "planne
 | Retest of a defect | `qa retest` | Verified: `core` |
 | Regression and impact | `impact.mjs`, `qa regression` | Verified: `core` |
 | E2E automation in the project's framework | `qa auto`, generation, healing | Verified: `automation-*` |
+| From a run done by hand to an automated test | `qa automate <run>`: contract, one approval, test, first run (`automate-run.mjs`) | Verified: `automate-run` |
+| Every action of a hand in an automated test | click, double and right click, hover, type, press, select, navigate, scroll, reload, drag (also HTML5 drag and drop), upload (button or field), tap, swipe, another screen, a chart's points, watching live data; Playwright and Selenium (Java) | Verified: `hands-*`, `charts-*`, `table-rows*` (each also with planted defects) |
+| `12` is not `12 %` | by hand a question to the tester, in an automated test a FAIL | Verified: `rules-five` |
+| A wide grid scrolled to the side | a row keeps the name that is out of view, when the grid gives its rows an id | Verified: `rules-five`, `hands-*` |
 | Automated sign-in | the password field is checked as "filled, its text hidden"; neither the password nor its length is in the contract | Verified: `automation-sign-in` |
 | Scheduled regression without an AI | Windows Task Scheduler or cron (`schedule.mjs`), CI workflows (`ci.mjs`) | Verified: `automation-suite`, `automation-ci` |
 | API | `qa test api` | Verified: `core` |
