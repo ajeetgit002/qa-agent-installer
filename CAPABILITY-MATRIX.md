@@ -1,6 +1,6 @@
-# QA Agent capability matrix (4.3.0)
+# QA Agent capability matrix (4.3.0, with the additions of 4.3.2)
 
-What an experienced human QA engineer does, and how QA Agent 4.3.0 does it. Every line was checked in the code, not in the
+What an experienced human QA engineer does, and how QA Agent does it. Every line was checked in the code, not in the
 prompts, and names the test that proves it. **Verified** = covered by an automated test of this release. **Real host** = also
 checked by hand on a real system, named. **Environmental limit** = the code is there, but this release could not be proven on
 that system here; what would prove it is named. Nothing in this table is "planned for later".
@@ -21,6 +21,7 @@ that system here; what would prove it is named. Nothing in this table is "planne
 | Capability | How (code) | Proof |
 |---|---|---|
 | Every control with a uid | accessibility tree with stable uids, frames included (`gateway.look`) | Verified: `gateway` |
+| See the screen, not only its text | a small picture of every new screen, every FAIL and the end of a case goes to Claude; another AI tool gets the path of the screenshot; never a screen with a readable saved password or a CAPTCHA; can be switched off (`gateway.picture`) | Verified: `direct-request` |
 | Any action, at any time | click, double click, right click, hover, drag, type, press, select, scroll, upload, navigate, reload; before the step's expectations = exploration, never judged | Verified: `gateway` ("no action limits") |
 | Mouse-only controls (icon `div`, ⋮, merged menus) | screen point `{x, y}` with real mouse events; missing name = accessibility finding | Verified: `gateway` (point actions) |
 | A control below the screen | mouse-wheel scroll until it is visible | Verified: `gateway` |
@@ -57,10 +58,12 @@ that system here; what would prove it is named. Nothing in this table is "planne
 
 | Kind | How (code) | Proof |
 |---|---|---|
+| A direct request ("test the login") | `qa_run_start {cases}`: the engine writes the cases down, runs only them, and asks for no review (`direct.mjs`) | Verified: `direct-request` (over the MCP server) |
 | Functional and exploratory (manual) | gateway, `EXP-` stories | Verified: `gateway` |
 | Retest of a defect | `qa retest` | Verified: `core` |
 | Regression and impact | `impact.mjs`, `qa regression` | Verified: `core` |
 | E2E automation in the project's framework | `qa auto`, generation, healing | Verified: `automation-*` |
+| Automated sign-in | the password field is checked as "filled, its text hidden"; neither the password nor its length is in the contract | Verified: `automation-sign-in` |
 | Scheduled regression without an AI | Windows Task Scheduler or cron (`schedule.mjs`), CI workflows (`ci.mjs`) | Verified: `automation-suite`, `automation-ci` |
 | API | `qa test api` | Verified: `core` |
 | Database | `qa exec --run --tc -- <the project's own client>`, with evidence | Verified: `exec` (in `core`) |
@@ -73,7 +76,9 @@ that system here; what would prove it is named. Nothing in this table is "planne
 | Capability | How (code) | Proof |
 |---|---|---|
 | Verdict only from what the engine saw | expectations before the action, engine observation, certificate | Verified: `gateway`, certificate checks |
+| What is right is a PASS | a typed password, the row the action added among several alike, a page that reloads after a save, an error of another page (told apart), a new screen whose picture still waits for a person (`expectations.mjs`, `looks.mjs`) | Verified: `fair-verdicts` |
 | The tester's own checks kept apart | `own` label; FAIL only on own checks asks to confirm first | Verified: `run-report` |
+| A wrong check of the tester | corrected once and in the open (`qa_reopen_case`), a step done again names its earlier FAIL; a FAIL of what the test case asks for is never taken back | Verified: `direct-request`, `fair-verdicts` |
 | Independent reviewer | `review.mjs`, qa-reviewer agent, hand-over at `qa_run_finish` | Verified: `core` |
 | A report a person can read | steps, preparation, recoveries, sign-ins, user switches, test data | Verified: `run-report`, `test-data`, `gateway-auth-recovery` |
 | The right next command | every `qa ...` named in texts resolves through the router | Verified: `guidance` |
