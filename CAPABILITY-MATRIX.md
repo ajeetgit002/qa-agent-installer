@@ -1,4 +1,4 @@
-# QA Agent capability matrix (4.3.0, with the additions of 4.3.2)
+# QA Agent capability matrix (4.3.0, with the additions of 4.3.2 and 4.3.3)
 
 What an experienced human QA engineer does, and how QA Agent does it. Every line was checked in the code, not in the
 prompts, and names the test that proves it. **Verified** = covered by an automated test of this release. **Real host** = also
@@ -26,8 +26,8 @@ that system here; what would prove it is named. Nothing in this table is "planne
 | Mouse-only controls (icon `div`, ⋮, merged menus) | screen point `{x, y}` with real mouse events; missing name = accessibility finding | Verified: `gateway` (point actions) |
 | A control below the screen | mouse-wheel scroll until it is visible | Verified: `gateway` |
 | Inside iframes and shadow DOM | the hit test goes into same-origin frames and open shadow roots; another origin's frame never becomes a false finding | Verified: `gateway` (frames, shadow DOM) |
-| Tables and grids: a cell of a row | tables read as rows (`row "Number=INV-7 \| Status=Open"`), expectation `cell` | Verified: `gateway`, `human-qa` |
-| A file download | saved in the run (name, size, sha256), expectation `download`, proof of the step | Verified: `gateway` |
+| Tables and grids: a cell of a row | tables read as rows (`row "Number=INV-7 \| Status=Open"`), up to 1000 rows of a table, expectation `cell`; the same reader and the same rules by hand and in the generated tests (Playwright, Java); a row that cannot be told is no FAIL | Verified: `gateway`, `human-qa`, `fair-verdicts`, `table-rows`, `table-rows-java` |
+| A file download | saved in the run (name, size, sha256), expectation `download`, proof of the step; by hand only, a generated test is NOT VERIFIED there | Verified: `gateway` |
 | Questions of the page (confirm, prompt) | answered with the action (`dialog`) | Verified: `gateway` |
 | New tab, popup | followed as the current page | Verified: `gateway` |
 | CAPTCHA | test key / test code only where a person authorised it; else the person | Verified: `captcha`, `automation-captcha` |
