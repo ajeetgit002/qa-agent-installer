@@ -12,6 +12,34 @@ All versions in one file, the newest first.
 ## After every update, once
 - **Projects with automated tests made by the agent:** run `qa framework helper` once in each of them. Until then their results are NOT VERIFIED.
 
+## 4.3.6
+### New
+- **"Test the whole app" in one request.** The agent signs in, opens the menus, links, tabs and forms by itself, reads every screen and writes the test cases: right, empty and wrong values, limits, search, lists. Nothing is saved, sent or deleted on the way, and you do not have to name a screen.
+- **Start in one line.** Open a folder (an empty one is fine) and write `/qa test the whole app https://your-test-site.com`. There is no settings file to fill in first. If the application has a sign-in, the agent asks once for the login name; the password goes into a file, never into the chat.
+- **Most of these cases run without waiting for the AI.** What the agent knows from its walk it does itself, in about 4 seconds for each case. In our two practice applications that was three out of four cases. On a live (production) environment it saves nothing.
+- **What did the new build change?** Ask again after a new build: it names what is new, gone or different, and which test cases to run first.
+- **Checks that need no exact words.** A wrong value is refused, it asks before it deletes, pressing Save twice saves once, an empty search says so, a list is in the right order. By hand, in Playwright and in Java.
+- **Impact for test cases done by hand too**, not only for automated tests.
+
+### Fewer questions
+- The agent no longer asks for the build number, which screen to test, or whether to go on. What is unclear is listed once, at the end.
+- **Claude Code asked "Allow?" for every QA tool.** The installer now offers to allow these tools once. It is your choice, and `--ask-tools` takes it back.
+
+### Fixed
+- A save that was made twice could still pass. Now it fails.
+- Text that only stood in the form could count as "shown after saving". Now the application has to show it itself: in the list, in a read-only field, or on the page of the new entry.
+- A good case came out NOT VERIFIED when the server refused a wrong value, as it should, or when the page kept asking the server for news.
+- Two fields with the same name, one in the list and one in the form: the right one is checked.
+- Dates go into the right parts of a date field.
+- Fields and icon buttons without a name in the code are known by what stands beside them.
+- Save and reload in one case works.
+
+### What still needs a person
+- Maps and 3D charts are judged by their picture; their data cannot be read.
+- Mobile apps, and charts in a frame of another address, are tested by hand, not by an automated test.
+- Signing in to your company's Power BI, and a real CAPTCHA.
+- A big application takes time: start with the important cases ("only P1").
+
 ## 4.3.5
 ### New
 - **Automated tests do everything a hand does.** Scroll, reload, drag (also drag and drop of cards), file upload and swipe now run in the automated tests, in Playwright and in Java. Before, a case with one of them had to stay manual.

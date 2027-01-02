@@ -1,4 +1,4 @@
-# QA Agent capability matrix (4.3.0, with the additions of 4.3.2 to 4.3.5)
+# QA Agent capability matrix (4.3.0, with the additions of 4.3.2 to 4.3.6)
 
 What an experienced human QA engineer does, and how QA Agent does it. Every line was checked in the code, not in the
 prompts, and names the test that proves it. **Verified** = covered by an automated test of this release. **Real host** = also
@@ -13,6 +13,10 @@ that system here; what would prove it is named. Nothing in this table is "planne
 | Use a design (Figma export, images) as the basis | `design.mjs`, `visual.mjs` | Verified: `core`. A Figma API token is the project's own |
 | Know earlier defects of the area | defects from the tracker actions are indexed in the knowledge base: confirmed = observed fact, proposed = unverified, rejected = not indexed (`knowledge/sources.mjs`) | Verified: `knowledge` (A9) |
 | Relevant knowledge only (RAG) | scoped search with a context budget, cache of unchanged chunks, gate tags (`knowledge/`) | Verified: `knowledge`, `knowledge-b`, B5 |
+| The whole application without naming a screen | `qa_explore` / `qa plan app` (`app-map.mjs`): menu, links, tabs and the forms behind "Add" or "Edit" are opened, every screen is read, its cases are written (elements, forms, limits, lists, menu, reload, sign-out); writes of the page are stopped while a button is tried; what was not pressed is listed with the reason | Verified: `app-map` (an application whose menu is made of buttons). **Real host:** the public OrangeHRM demo and the Sauce Labs shop |
+| The engine does the cases it knows (4.3.6) | `qa_steps {known: true}` (`known-checks.mjs`): menu, screens, forms with right, wrong and missing values, an entry saved and saved twice, the question before a delete, searches, order, reload, without an AI turn; what it is not sure of is no FAIL, it stays for the tester; on a `production` environment it saves nothing | Verified: `app-map` (planted defects found, none invented), `app-map-office` |
+| What a tester knows without the words of the application (4.3.6) | kinds `refused`, `asks`, `once`, `empty`, `sorted`: judged from the two looks and from what the application sent, asked and told in a window of the browser; for `asks` nothing leaves the browser, and no address is opened that may delete at once (`/delete.php?id=5`) | Verified: `rules-six`, `hands-playwright`, `hands-java` (by hand and as generated tests, with planted defects) |
+| What a new build changed | the walk is compared with the last one: new, gone and changed controls, limits, columns, screens, and the written cases of every story that touches; a change in the code: `qa impact`, also for cases done by hand | Verified: `app-map`, `impact-by-hand` |
 | Learn the screens once | **screen map**: after every manual run the engine learns from its own ledger which control on which screen led to which screen; the next run starts with the known screens and the way to each (`screen-map.mjs`) | Verified: `screen-map` |
 | Know roles and who may do what | `auth.identity`, `auth.accounts`, whole-word identity check, accounts must differ | Verified: `gateway-auth-recovery`, `human-qa` |
 
@@ -22,7 +26,7 @@ that system here; what would prove it is named. Nothing in this table is "planne
 |---|---|---|
 | Every control with a uid | accessibility tree with stable uids, frames included (`gateway.look`) | Verified: `gateway` |
 | See the screen, not only its text | a small picture of every new screen, every FAIL and the end of a case goes to Claude; another AI tool gets the path of the screenshot; never a screen with a readable saved password or a CAPTCHA; can be switched off (`gateway.picture`) | Verified: `direct-request` |
-| Any action, at any time | click, double click, right click, hover, drag, type, press, select, scroll, upload, navigate, reload; before the step's expectations = exploration, never judged | Verified: `gateway` ("no action limits") |
+| Any action, at any time | click, double click, right click, hover, drag, type, press, select, scroll, upload, navigate, reload, back; before the step's expectations = exploration, never judged | Verified: `gateway` ("no action limits") |
 | Mouse-only controls (icon `div`, ⋮, merged menus) | screen point `{x, y}` with real mouse events; missing name = accessibility finding | Verified: `gateway` (point actions) |
 | A control below the screen | mouse-wheel scroll until it is visible | Verified: `gateway` |
 | Inside iframes and shadow DOM | the hit test goes into same-origin frames and open shadow roots; another origin's frame never becomes a false finding | Verified: `gateway` (frames, shadow DOM) |
@@ -67,7 +71,7 @@ that system here; what would prove it is named. Nothing in this table is "planne
 | Regression and impact | `impact.mjs`, `qa regression` | Verified: `core` |
 | E2E automation in the project's framework | `qa auto`, generation, healing | Verified: `automation-*` |
 | From a run done by hand to an automated test | `qa automate <run>`: contract, one approval, test, first run (`automate-run.mjs`) | Verified: `automate-run` |
-| Every action of a hand in an automated test | click, double and right click, hover, type, press, select, navigate, scroll, reload, drag (also HTML5 drag and drop), upload (button or field), tap, swipe, another screen, a chart's points, watching live data; Playwright and Selenium (Java) | Verified: `hands-*`, `charts-*`, `table-rows*` (each also with planted defects) |
+| Every action of a hand in an automated test | click, double and right click, hover, type, press, select, navigate, scroll, reload, drag (also HTML5 drag and drop), upload (button or field), tap, swipe, another screen, a chart's points, watching live data, back; also what was done before the step (a form that was opened), and the message of a window of the browser (4.3.6); Playwright and Selenium (Java) | Verified: `hands-*`, `charts-*`, `table-rows*` (each also with planted defects) |
 | `12` is not `12 %` | by hand a question to the tester, in an automated test a FAIL | Verified: `rules-five` |
 | A wide grid scrolled to the side | a row keeps the name that is out of view, when the grid gives its rows an id | Verified: `rules-five`, `hands-*` |
 | Automated sign-in | the password field is checked as "filled, its text hidden"; neither the password nor its length is in the contract | Verified: `automation-sign-in` |
@@ -76,6 +80,7 @@ that system here; what would prove it is named. Nothing in this table is "planne
 | Database | `qa exec --run --tc -- <the project's own client>`, with evidence | Verified: `exec` (in `core`) |
 | Security (authorised) | passive by default, active only with a named authorisation (`security-scope.mjs`, ZAP) | Verified: `security-*`, `zap` |
 | Accessibility | axe and keyboard checks; unnamed controls found by point actions | Verified: a11y tests |
+| Controls without a name (4.3.6) | a field is called by the words beside it, a button or a sign by its icon, in a table row with the name of the row; by hand, and in Playwright and Java tests; the missing name stays an accessibility finding | Verified: `hands-playwright`, `hands-java` ("without a name"), read on a public HR application |
 | Performance | page timing; load only with a named approver | Verified: perf tests |
 
 ## 6. Verdicts, evidence, review

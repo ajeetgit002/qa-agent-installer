@@ -18,4 +18,11 @@ if [ -z "$QA_NODE" ]; then
   exit 1
 fi
 echo "Using Node.js: $QA_NODE"
+# Claude Code asks for each tool of the QA Agent again: the person can allow them once, and only these.
+if [ $# -eq 0 ] && [ -t 0 ] && [ -d "$HOME/.claude" ] && ! grep -q 'mcp__qa' "$HOME/.claude/settings.json" 2>/dev/null; then
+  echo "The QA Agent tests with its own tools: they open Chrome, click, type and take screenshots in your test application."
+  echo "Claude Code asks you to allow each of them, again and again. Every other tool and every command still asks."
+  printf 'Allow the QA Agent tools once for all? [y/N] '; read -r answer || answer=n
+  case "$answer" in y|Y|yes|YES) set -- --allow-tools ;; esac
+fi
 exec "$QA_NODE" "$SETUP" "$@"

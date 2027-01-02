@@ -62,11 +62,27 @@ exit /b 1
 
 :install
 echo Using Node.js: "%QA_NODE%"
-"%QA_NODE%" "%QA_SETUP%" %*
+set "QA_ALLOW="
+set "QA_TOOLS="
+if not defined QA_ASK goto setup
+if not exist "%USERPROFILE%\.claude" goto setup
+findstr /l /c:"mcp__qa" "%USERPROFILE%\.claude\settings.json" >nul 2>nul
+if not errorlevel 1 goto setup
+echo.
+echo The QA Agent tests with its own tools: they open Chrome, click, type and take screenshots in
+echo your test application. Claude Code asks you to allow each of them, again and again.
+echo Every other tool and every command still asks, whatever you choose here.
+set /p "QA_ALLOW=Allow the QA Agent tools once for all? Type Y and Enter for yes, only Enter for no: "
+if /i "%QA_ALLOW%"=="Y" set "QA_TOOLS=--allow-tools"
+if /i "%QA_ALLOW%"=="YES" set "QA_TOOLS=--allow-tools"
+
+:setup
+"%QA_NODE%" "%QA_SETUP%" %* %QA_TOOLS%
 set "EC=%ERRORLEVEL%"
 if not defined QA_ASK exit /b %EC%
 echo.
 if "%EC%"=="0" echo Installation finished. Close and reopen Claude Code, Codex or Antigravity.
+if "%EC%"=="0" echo Then open the folder of your project there and write:  /qa test the whole app https://your-test-site.com
 if not "%EC%"=="0" echo Installation did NOT finish (exit code %EC%). The message above shows why.
 pause
 exit /b %EC%
